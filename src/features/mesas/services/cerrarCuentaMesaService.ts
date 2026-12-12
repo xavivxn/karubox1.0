@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/client'
 import { requestAgentPrint } from '@/features/impresion/agentPrintClient'
-import { getPrinterCopiasConfig } from '@/features/impresion/printerCopias'
+import { getPrinterCopiasConfig, programarCopiasExtra } from '@/features/impresion/printerCopias'
 import {
   RECEPTOR_FACTURA_GENERICO_CI,
   RECEPTOR_FACTURA_GENERICO_NOMBRE,
@@ -436,9 +436,12 @@ export const cerrarCuentaMesaService = {
     if (facturaYaExistia || facturaEmitidaAhora) {
       const { copias_factura_cierre } = await getPrinterCopiasConfig(supabase, params.tenantId)
       try {
-        for (let i = 0; i < copias_factura_cierre; i++) {
-          mensajeImpresion = await requestAgentPrint(pedidoPrincipal.id, 'factura', params.tenantId)
-        }
+        mensajeImpresion = await requestAgentPrint(pedidoPrincipal.id, 'factura', params.tenantId)
+        programarCopiasExtra(
+          copias_factura_cierre,
+          () => requestAgentPrint(pedidoPrincipal.id, 'factura', params.tenantId),
+          'cerrarCuentaMesa'
+        )
       } catch (error) {
         const message = error instanceof Error ? error.message : 'No se pudo encolar la impresión de factura.'
         warning = warning ? `${warning} ${message}` : message
